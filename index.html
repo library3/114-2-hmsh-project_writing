@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>專題寫作投入度自我評估</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        body {
+            font-family: 'Noto+Sans+TC', sans-serif;
+            background-color: #f0f2f5;
+        }
+        .slot-machine {
+            background: linear-gradient(180deg, #374151 0%, #111827 100%);
+            border: 8px solid #4b5563;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .option-active {
+            border-color: #6366f1;
+            background-color: #eef2ff;
+            transform: scale(1.02);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .score-btn:hover:not(.option-active) {
+            background-color: #f9fafb;
+            border-color: #d1d5db;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-12">
+    <div id="app" class="max-w-3xl mx-auto">
+        <!-- 介紹與問題介面 -->
+        <div id="questionnaire-section">
+            <header class="text-center mb-10">
+                <h1 class="text-4xl font-black text-gray-900 mb-3 tracking-tight">🔍 專題隊友屬性鑑定 (6階版)</h1>
+                <p class="text-gray-500 text-lg">採「6點量表」強迫表態制，更精確區分你的投入傾向。<br>請根據你的真實狀況選擇描述。</p>
+            </header>
+
+            <div id="questions-container" class="space-y-8">
+                <!-- 由 JavaScript 動態生成 -->
+            </div>
+
+            <div class="mt-12 text-center">
+                <button onclick="calculateScore()" id="submit-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-5 px-16 rounded-2xl text-2xl shadow-2xl transition-all duration-300 hover:-translate-y-1 active:scale-95">
+                    啟動屬性拉霸機 🎰
+                </button>
+            </div>
+        </div>
+
+        <!-- 結果與拉霸機介面 -->
+        <div id="result-section" class="hidden text-center py-6">
+            <h2 class="text-3xl font-bold text-gray-800 mb-8">你的專題 DNA 鑑定結果</h2>
+            
+            <div class="slot-machine p-10 mb-10 inline-block">
+                <div class="flex justify-center space-x-4 md:space-x-6">
+                    <!-- 等級 -->
+                    <div class="bg-black w-24 md:w-28 h-32 md:h-36 rounded-xl flex items-center justify-center overflow-hidden border-4 border-gray-800 shadow-inner">
+                        <div id="reel-rank" class="text-5xl md:text-6xl font-black text-yellow-400">?</div>
+                    </div>
+                    <!-- 分數十位 -->
+                    <div class="bg-black w-24 md:w-28 h-32 md:h-36 rounded-xl flex items-center justify-center overflow-hidden border-4 border-gray-800 shadow-inner">
+                        <div id="reel-score-1" class="text-5xl md:text-6xl font-black text-rose-500">?</div>
+                    </div>
+                    <!-- 分數個位 -->
+                    <div class="bg-black w-24 md:w-28 h-32 md:h-36 rounded-xl flex items-center justify-center overflow-hidden border-4 border-gray-800 shadow-inner">
+                        <div id="reel-score-2" class="text-5xl md:text-6xl font-black text-rose-500">?</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="analysis-text" class="bg-white p-10 rounded-3xl shadow-2xl max-w-lg mx-auto mb-10 opacity-0 transition-opacity duration-1000 border-t-8 border-indigo-500">
+                <p id="score-description" class="text-3xl font-black text-indigo-900 mb-4"></p>
+                <div id="score-meter" class="w-full bg-gray-200 h-3 rounded-full mb-6">
+                    <div id="score-fill" class="bg-indigo-600 h-3 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                </div>
+                <p id="group-advice" class="text-gray-700 text-lg leading-relaxed text-left bg-gray-50 p-6 rounded-xl border border-gray-100 italic"></p>
+            </div>
+
+            <button onclick="resetApp()" class="text-gray-400 font-medium hover:text-indigo-600 transition underline decoration-dotted">我想誠實重測一次</button>
+        </div>
+    </div>
+
+    <script>
+        const labels = {
+            1: "極低/絕不",
+            2: "低/不會",
+            3: "稍微偏低",
+            4: "稍微偏高",
+            5: "高/會",
+            6: "極高/絕對"
+        };
+
+        const questions = [
+            { id: 1, text: "你有多需要做出一個不錯的學習歷程檔案？", type: "pos" },
+            { id: 2, text: "你有多需要專題寫作指導的分數？", type: "pos" },
+            { id: 3, text: "你對這門課主動參與的意願有多高？", type: "pos" },
+            { id: 4, text: "你多在意分工的公平性（不接受搭便車）？", type: "pos" },
+            { id: 5, text: "你想投稿小論文的程度有多少？", type: "pos" },
+            { id: 6, text: "你認為下學期「社團」會佔用你的精力？", type: "neg" },
+            { id: 7, text: "目前的「課業負擔」讓你感到疲憊的程度？", type: "neg" },
+            { id: 8, text: "你在「放學後」能撥給專題作業的時間？", type: "pos" },
+            { id: 9, text: "遇到組內意見分歧，你會主動溝通解決嗎？", type: "pos" },
+            { id: 10, text: "你希望這組的產出是「全校前段」而非「有交就好」？", type: "pos" }
+        ];
+
+        let answers = {};
+
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = questions.map(q => `
+                <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-200">
+                    <p class="text-xl font-bold text-gray-800 mb-6 flex items-start">
+                        <span class="bg-indigo-600 text-white w-7 h-7 rounded-lg text-sm flex items-center justify-center mr-3 mt-0.5 shrink-0">${q.id}</span>
+                        ${q.text}
+                    </p>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 md:gap-3">
+                        ${[1, 2, 3, 4, 5, 6].map(v => `
+                            <button 
+                                onclick="selectScore(${q.id}, ${v})" 
+                                id="btn-${q.id}-${v}"
+                                class="score-btn border-2 border-gray-100 p-3 md:p-4 rounded-xl transition-all duration-200 text-center"
+                            >
+                                <span class="block text-[10px] text-gray-400 font-bold mb-1">L${v}</span>
+                                <span class="block text-gray-700 font-bold text-sm leading-tight h-10 flex items-center justify-center">${labels[v]}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectScore(qId, value) {
+            answers[qId] = value;
+            for (let i = 1; i <= 6; i++) {
+                const btn = document.getElementById(`btn-${qId}-${i}`);
+                if(btn) {
+                    btn.classList.remove('option-active', 'border-indigo-500', 'ring-2', 'ring-indigo-200', 'text-indigo-700');
+                }
+            }
+            document.getElementById(`btn-${qId}-${value}`).classList.add('option-active', 'border-indigo-500', 'ring-2', 'ring-indigo-200', 'text-indigo-700');
+        }
+
+        function calculateScore() {
+            const answeredCount = Object.keys(answers).length;
+            if (answeredCount < questions.length) {
+                alert(`還沒填完喔！目前進度：${answeredCount}/${questions.length}`);
+                return;
+            }
+
+            const uniqueValues = new Set(Object.values(answers));
+            if (uniqueValues.size === 1) {
+                const check = confirm("偵測到所有題目選項完全一致！\n同學，你確定有認真思考嗎？");
+                if (!check) return;
+            }
+
+            let totalWeightedScore = 0;
+            questions.forEach(q => {
+                const val = answers[q.id];
+                if (q.type === "pos") {
+                    totalWeightedScore += (val - 1) * 20;
+                } else {
+                    totalWeightedScore += (6 - val) * 20;
+                }
+            });
+
+            const finalScore = Math.round(totalWeightedScore / questions.length);
+            startSlotMachine(finalScore);
+        }
+
+        function startSlotMachine(score) {
+            document.getElementById('questionnaire-section').classList.add('hidden');
+            document.getElementById('result-section').classList.remove('hidden');
+            window.scrollTo(0, 0);
+
+            const rankEl = document.getElementById('reel-rank');
+            const score1El = document.getElementById('reel-score-1');
+            const score2El = document.getElementById('reel-score-2');
+            
+            let rank = 'C';
+            if (score >= 80) rank = 'S';
+            else if (score >= 65) rank = 'A';
+            else if (score >= 45) rank = 'B';
+
+            const chars = "SABC";
+            const nums = "0123456789";
+            
+            let counter = 0;
+            const timer = setInterval(() => {
+                rankEl.innerText = chars[Math.floor(Math.random() * chars.length)];
+                score1El.innerText = nums[Math.floor(Math.random() * nums.length)];
+                score2El.innerText = nums[Math.floor(Math.random() * nums.length)];
+                counter++;
+                
+                if (counter > 30) {
+                    clearInterval(timer);
+                    rankEl.innerText = rank;
+                    score1El.innerText = Math.floor(score / 10);
+                    score2El.innerText = score % 10;
+                    document.getElementById('score-fill').style.width = score + "%";
+                    showAnalysis(score, rank);
+                }
+            }, 60);
+        }
+
+        function showAnalysis(score, rank) {
+            const descEl = document.getElementById('score-description');
+            const adviceEl = document.getElementById('group-advice');
+            const analysisBox = document.getElementById('analysis-text');
+
+            let desc = "";
+            let advice = "";
+
+            switch(rank) {
+                case 'S':
+                    desc = "【SSS 級：專題獵人】";
+                    advice = "「既然要做，就要做到最好。」你是那種會帶著組員衝刺的人。你需要找同樣等級，或是至少有 A 級的組員。千萬不要因為交情而找 B 或 C 級，你會發現最後都是你在做，然後在期末產生怨恨。";
+                    break;
+                case 'A':
+                    desc = "【A 級：核心穩定器】";
+                    advice = "「我會做好我負責的部分，絕不拖累。」你是最理想的組員。你適合與 S 或 A 組隊。如果是帶領 B 級組員，你需要明確列出待辦清單，他們會配合你。";
+                    break;
+                case 'B':
+                    desc = "【B 級：平衡藝術家】";
+                    advice = "「我有努力，但也想保留生活空間。」你可能社團很忙或課業很重。找隊友時請直接出示此結果，並告知：「我幾點之後沒空，但我會完成指定任務。」誠實溝通能避免 80% 的糾紛。";
+                    break;
+                default:
+                    desc = "【C 級：佛系生存者】";
+                    advice = "「平安結業，就是最大的勝利。」你目前的重心並不在這門課。建議找同樣是 B 或 C 級的夥伴，大家說好「低標過關」即可。千萬不要去應徵 S 級的隊伍，那對雙方都是一場災難。";
+            }
+
+            descEl.innerText = desc;
+            adviceEl.innerText = `💡 組隊攻略：${advice}`;
+            analysisBox.classList.remove('opacity-0');
+        }
+
+        // 修改後的重置功能：手動歸零狀態而不重新整理頁面
+        function resetApp() {
+            // 1. 清空回答數據
+            answers = {};
+            
+            // 2. 切換介面顯示
+            document.getElementById('questionnaire-section').classList.remove('hidden');
+            document.getElementById('result-section').classList.add('hidden');
+            
+            // 3. 隱藏分析結果文字
+            const analysisBox = document.getElementById('analysis-text');
+            analysisBox.classList.add('opacity-0');
+            document.getElementById('score-fill').style.width = "0%";
+            
+            // 4. 重置所有按鈕的選中狀態
+            const allButtons = document.querySelectorAll('.score-btn');
+            allButtons.forEach(btn => {
+                btn.classList.remove('option-active', 'border-indigo-500', 'ring-2', 'ring-indigo-200', 'text-indigo-700');
+            });
+
+            // 5. 重置拉霸顯示為問號
+            document.getElementById('reel-rank').innerText = '?';
+            document.getElementById('reel-score-1').innerText = '?';
+            document.getElementById('reel-score-2').innerText = '?';
+
+            // 6. 回到最上方
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.onload = renderQuestions;
+    </script>
+</body>
+</html>
